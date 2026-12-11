@@ -540,7 +540,7 @@ function rentPay(n){
 function waterPaymentList(id){
  let b=d.bills.find(x=>String(x.id)===String(id));if(!b)return;
  let cs=d.charges.filter(c=>String(c.bill)===String(id));
- if(!cs.length){alert('First open Manage tenant charges and save this month\\'s charges.');return}
+ if(!cs.length){alert("First open Manage tenant charges and save this month of charges.");return}
  let html=cs.map(c=>{
   let paid=waterPaid(c),bal=Math.max(0,(+c.final||0)-paid),history=waterPaymentsFor(c),arrears=priorWaterBalances(c.tenancy,id);
   return '<div class="card" style="margin:9px 0"><b>'+esc(tn(c.tenant))+' — Room '+esc(rn((d.tenancies.find(t=>String(t.id)===String(c.tenancy))||{}).room))+'</b><p class="muted">Current charge '+money(c.final)+' · Paid '+money(paid)+' · Balance '+money(bal)+'</p>'+
