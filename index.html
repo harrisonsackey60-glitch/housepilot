@@ -612,8 +612,14 @@ function viewWaterBill(id){
  showModal('Water bill details — '+b.month,html,()=>{});
  $('#viewBillManage').onclick=()=>chargeForm(id);$('#viewBillPayments').onclick=()=>companyWaterPaymentList(id);$('#viewBillGenerate').onclick=()=>waterReport(id);
 }
-function waterReport(id){
+function waterReport(id,mode){
  let b=d.bills.find(x=>String(x.id)===String(id));if(!b)return;
+ if(!mode){
+  showModal('Generate water statement — '+b.month,'<p>Choose which statement you want to share with tenants.</p><div class="card" style="margin:10px 0;padding:14px"><b>📄 Fresh Bill List</b><p class="muted">Original monthly charges, previous unpaid months and total amount each tenant owes. No payment-status sections.</p><button type="button" class="primary" id="waterFreshList">Generate Fresh Bill List</button></div><div class="card" style="margin:10px 0;padding:14px"><b>📊 Payment Update List</b><p class="muted">Shows fully paid, partially paid and unpaid tenants using recorded payments.</p><button type="button" class="secondary" id="waterPaymentUpdate">Generate Payment Update List</button></div>',()=>{});
+  $('#waterFreshList').onclick=()=>waterReport(id,'fresh');
+  $('#waterPaymentUpdate').onclick=()=>waterReport(id,'update');
+  return;
+ }
  const month=waterMonthKey(b.month),currentCharges=d.charges.filter(c=>String(c.bill)===String(id)),tenantIds=new Set();
  currentCharges.forEach(c=>{const ten=d.tenancies.find(t=>String(t.id)===String(c.tenancy)),tid=c.tenant??(ten&&ten.tenant);if(tid!=null)tenantIds.add(String(tid))});
  d.charges.forEach(c=>{const oldBill=d.bills.find(x=>String(x.id)===String(c.bill)),ten=d.tenancies.find(t=>String(t.id)===String(c.tenancy)),tid=c.tenant??(ten&&ten.tenant);if(tid!=null&&oldBill&&waterMonthKey(oldBill.month)&&waterMonthKey(oldBill.month)<month&&Math.max(0,(Number(c.final)||0)-waterPaid(c))>.001)tenantIds.add(String(tid))});
@@ -636,6 +642,16 @@ function waterReport(id){
  const blockOrder=['SINGLE ROOM BLOCK','CHAMBER & HALL BLOCK','OTHER ROOMS'],allocatedDifference=Math.round((currentDue-(Number(b.actual)||0))*100)/100;
  let text=(localStorage.getItem('hp-house-name')||'').trim()?('🏠 '+localStorage.getItem('hp-house-name').trim()+'\n'):'';
  text+='💧 WATER BILL STATEMENT\n'+String(b.month)+'\n━━━━━━━━━━━━━━━━━━━━\nActual company bill: '+money(b.actual)+'\nRate per point: '+money(b.rate)+'\nHousehold points: '+totalPoints+'\nAllocation difference: '+money(allocatedDifference)+'\n\n';
+ if(mode==='fresh'){
+  text+='📄 FRESH BILL LIST — NEW MONTHLY CHARGES\\n\\n';
+  for(const block of blockOrder){const group=rows.filter(x=>blockOf(x.room)===block);if(!group.length)continue;text+=block+'\\n'+group.map(x=>{const room=x.room?'Room '+x.room.number:'Room not available';let item='• '+x.label+' — '+room+'\\n';if(x.current&&x.attendance!=='away')item+='  New '+b.month+' charge: '+money(x.due)+'\\n';else item+='  New '+b.month+' charge: GH₵0.00 (away / no current charge)\\n';if(x.arrearsRows.length)item+='  PREVIOUS UNPAID BALANCES:\\n'+x.arrearsRows.map(a=>'  - '+a.bill.month+': '+money(a.balance)).join('\\n')+'\\n';else item+='  Previous unpaid balances: GH₵0.00\\n';item+='  TOTAL AMOUNT OWED: '+money(x.due+x.arrears);return item}).join('\\n\\n')+'\\n\\n'}
+  text+='━━━━━━━━━━━━━━━━━━━━\\nBILL SUMMARY\\nCurrent-month charges: '+money(currentDue)+'\\nPrevious unpaid balances: '+money(arrearsDue)+'\\nTOTAL TENANT AMOUNTS DUE: '+money(due)+'\\n\\nWATER COMPANY BILL\\nActual company bill: '+money(b.actual)+'\\nRate per point: '+money(b.rate)+'\\nHousehold points: '+totalPoints+'\\nAllocation difference: '+money(allocatedDifference)+'\\n━━━━━━━━━━━━━━━━━━━━\\nPlease check your room allocation and settle your water bill. Thank you.';
+  showModal('Fresh water bill list — '+b.month,'<p class="muted">Original monthly charges and itemized previous unpaid balances. This statement does not show payment statuses.</p><textarea id="waterReportText" rows="18" style="width:100%;max-width:100%;box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:12px;font:14px/1.55 system-ui;white-space:pre-wrap"></textarea><div class="actions"><button class="primary" id="copyWaterReport">Copy WhatsApp statement</button><button class="secondary" id="selectWaterReport">Select text</button></div>',()=>{});
+  $('#waterReportText').value=text;
+  $('#copyWaterReport').onclick=async()=>{let ta=$('#waterReportText');try{await navigator.clipboard.writeText(ta.value);alert('Fresh bill list copied. Open WhatsApp and paste it into your group.')}catch(e){ta.focus();ta.select();try{document.execCommand('copy');alert('Statement copied. Open WhatsApp and paste it into your group.')}catch(_){alert('Please select the text and copy it manually.')}}};
+  $('#selectWaterReport').onclick=()=>{$('#waterReportText').focus();$('#waterReportText').select()};
+  return;
+ }
  const fullyPaid=rows.filter(x=>x.totalBal<=.001&&x.attendance!=='away'),partPaid=rows.filter(x=>x.totalBal>.001&&(x.paid+x.arrearsPaid)>0),unpaid=rows.filter(x=>x.totalBal>.001&&(x.paid+x.arrearsPaid)<=0);
  const statusRoom=x=>x.room?' (Room '+x.room.number+')':'';
  text+='📋 TENANT PAYMENT STATUS\n\n';
