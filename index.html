@@ -655,7 +655,7 @@ function waterReport(id,mode){
   $('#selectWaterReport').onclick=()=>{$('#waterReportText').focus();$('#waterReportText').select()};
   return;
  }
- const companyRows=(d.companyWaterPayments||[]).filter(p=>String(p.bill)===String(id)).slice().sort((a,z)=>String(a.date||'').localeCompare(String(z.date||''))||Number(a.id||0)-Number(z.id||0)),companyPaid=sum(companyRows,p=>Number(p.amount)||0);
+ const companyRows=(d.companyWaterPayments||[]).filter(p=>String(p.bill)===String(id)).slice().sort((a,z)=>Number(a.round||a.id||0)-Number(z.round||z.id||0)),companyPaid=sum(companyRows,p=>Number(p.amount)||0);
  const currentPaid=sum(currentCharges,c=>waterPaid(c)),currentOutstanding=sum(currentCharges,c=>Math.max(0,(Number(c.final)||0)-waterPaid(c)));
  const roundTotals={};
  currentCharges.forEach(c=>waterPaymentsFor(c).forEach(p=>{const key=Number(p.round)>0?'round-'+Number(p.round):'earlier';roundTotals[key]=(roundTotals[key]||0)+(Number(p.amount)||0)}));
